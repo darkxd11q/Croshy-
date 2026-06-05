@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CroShy Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --black: #000000;
+      --deep: #050508;
+      --bg: #08080f;
+      --surface: #0d0d1a;
+      --card: #111122;
+      --border: #1a1a33;
+      --glow-cyan: #00f5ff;
+      --glow-pink: #ff0066;
+      --glow-purple: #9b00ff;
+      --glow-green: #00ff88;
+      --text: #e8e8ff;
+      --muted: #6666aa;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ═══════════════════════════════════════════
+       LOADING SCREEN
+    ═══════════════════════════════════════════ */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #loading-video-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #loading-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.55;
+    }
+    #loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 0%, #000 80%);
+    }
+
+    #loading-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    #loading-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 5.5rem);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #fff;
+      text-shadow:
+        0 0 20px var(--glow-cyan),
+        0 0 60px var(--glow-cyan),
+        0 0 120px var(--glow-cyan);
+      animation: logoPulse 2s ease-in-out infinite;
+    }
+
+    #loading-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem;
+      color: var(--glow-cyan);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    #loading-bar-wrap {
+      width: min(400px, 80vw);
+      height: 3px;
+      background: #111;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #222;
+    }
+    #loading-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--glow-cyan), var(--glow-purple), var(--glow-pink));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 12px var(--glow-cyan);
+    }
+    #loading-tip {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      max-width: 400px;
+      line-height: 1.6;
+      text-align: center;
+      padding: 0 20px;
+      min-height: 2.5em;
+      transition: opacity 0.4s;
+    }
+
+    @keyframes logoPulse {
+      0%, 100% { text-shadow: 0 0 20px var(--glow-cyan), 0 0 60px var(--glow-cyan), 0 0 120px var(--glow-cyan); }
+      50% { text-shadow: 0 0 30px var(--glow-cyan), 0 0 80px var(--glow-purple), 0 0 160px var(--glow-pink); }
+    }
+
+    /* ═══════════════════════════════════════════
+       MAIN APP
+    ═══════════════════════════════════════════ */
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 28px 40px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8,8,15,0.9);
+      backdrop-filter: blur(20px);
+      top: 0;
+      position: sticky;
+    }
+    .header-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      color: var(--glow-cyan);
+      text-decoration: none;
+      text-shadow: 0 0 20px var(--glow-cyan);
+    }
+    .header-logo span { color: var(--glow-pink); }
+
+    .header-stats {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+    }
+    .stat-item {
+      text-align: center;
+    }
+    .stat-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--glow-cyan);
+    }
+    .stat-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .fetch-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 10px 20px;
+      border: 1px solid var(--glow-cyan);
+      background: transparent;
+      color: var(--glow-cyan);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .fetch-btn:hover {
+      background: var(--glow-cyan);
+      color: #000;
+      box-shadow: 0 0 20px var(--glow-cyan);
+    }
+    .fetch-btn.loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* ─── MAIN CONTENT ─── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 40px 30px;
+    }
+
+    /* Section title */
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    /* ─── FILTER BAR ─── */
+    #filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+      align-items: center;
+    }
+    .filter-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+    }
+    .video-filter-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .video-filter-btn:hover,
+    .video-filter-btn.active {
+      border-color: var(--glow-cyan);
+      color: var(--glow-cyan);
+      box-shadow: 0 0 8px rgba(0,245,255,0.2);
+    }
+
+    /* ─── SCREENSHOT GRID ─── */
+    #gallery {
+      columns: 4;
+      column-gap: 16px;
+    }
+    @media (max-width: 1200px) { #gallery { columns: 3; } }
+    @media (max-width: 800px)  { #gallery { columns: 2; } }
+    @media (max-width: 500px)  { #gallery { columns: 1; } }
+
+    .shot-card {
+      break-inside: avoid;
+      margin-bottom: 16px;
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--card);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      animation: fadeUp 0.5s ease both;
+    }
+    .shot-card:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: var(--glow-cyan);
+      box-shadow: 0 0 20px rgba(0,245,255,0.15), 0 8px 30px rgba(0,0,0,0.5);
+      z-index: 5;
+    }
+    .shot-card img {
+      width: 100%;
+      display: block;
+      transition: filter 0.3s;
+    }
+    .shot-card:hover img { filter: brightness(1.1) saturate(1.1); }
+    .shot-meta {
+      padding: 10px 12px;
+      background: var(--card);
+    }
+    .shot-title {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4;
+    }
+    .shot-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.55rem;
+      color: var(--glow-pink);
+      margin-top: 2px;
+    }
+
+    /* Hover overlay */
+    .shot-card::after {
+      content: '🔍';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      font-size: 2rem;
+      background: rgba(0,0,0,0.6);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s;
+    }
+    .shot-card:hover::after { transform: translate(-50%, -50%) scale(1); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── LOAD MORE ─── */
+    #load-more-wrap {
+      text-align: center;
+      margin-top: 40px;
+    }
+    #load-more-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      padding: 14px 40px;
+      border: 1px solid var(--glow-purple);
+      background: transparent;
+      color: var(--glow-purple);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    #load-more-btn:hover {
+      background: var(--glow-purple);
+      color: #fff;
+      box-shadow: 0 0 25px var(--glow-purple);
+    }
+    #load-more-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+    /* ─── EMPTY STATE ─── */
+    #empty-state {
+      text-align: center;
+      padding: 80px 40px;
+      display: none;
+    }
+    #empty-state .big {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 3rem;
+      color: var(--border);
+      margin-bottom: 16px;
+    }
+    #empty-state p {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 400px;
+      margin: 0 auto;
+      line-height: 1.8;
+    }
+    #empty-state code {
+      color: var(--glow-cyan);
+      background: var(--surface);
+      padding: 2px 8px;
+    }
+
+    /* ─── LIGHTBOX ─── */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+      backdrop-filter: blur(8px);
+    }
+    #lightbox.open { opacity: 1; visibility: visible; }
+    #lightbox-img {
+      max-width: 90vw;
+      max-height: 85vh;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,245,255,0.1);
+    }
+    #lightbox-info {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    #lightbox-info .title {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    #lightbox-info .meta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    #lightbox-close {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-size: 2rem;
+      color: var(--muted);
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+    #lightbox-close:hover { color: var(--glow-pink); }
+    #lightbox-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
+      pointer-events: none;
+    }
+    .lb-arrow {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.5rem;
+      color: var(--muted);
+      cursor: pointer;
+      pointer-events: all;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.2s;
+    }
+    .lb-arrow:hover { color: var(--glow-cyan); border-color: var(--glow-cyan); }
+
+    /* ═══════════════════════════════════════════
+       DID YOU KNOW? TICKER
+    ═══════════════════════════════════════════ */
+    #facts-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(5,5,8,0.95);
+      border-top: 1px solid var(--border);
+      height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+    #facts-label {
+      flex-shrink: 0;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #000;
+      background: var(--glow-cyan);
+      padding: 0 16px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    #facts-ticker {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      height: 100%;
+    }
+    #facts-inner {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .fact-item {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 0 50px;
+      flex-shrink: 0;
+    }
+    .fact-item .game-tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      margin-right: 10px;
+      padding: 2px 8px;
+    }
+    .tag-mc { color: #4caf50; border: 1px solid #4caf50; background: rgba(76,175,80,0.1); }
+    .tag-rl { color: #ff6b35; border: 1px solid #ff6b35; background: rgba(255,107,53,0.1); }
+    .tag-fn { color: #c89bff; border: 1px solid #c89bff; background: rgba(200,155,255,0.1); }
+    .fact-sep { color: var(--border); padding: 0 20px; }
+
+    body { padding-bottom: 46px; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ LOADING SCREEN ═══ -->
+  <div id="loading-screen">
+    <div id="loading-video-wrap">
+      <video id="loading-video" autoplay muted loop playsinline>
+        <source src="/loading.mp4" type="video/mp4" />
+      </video>
+    </div>
+    <div id="loading-overlay"></div>
+    <div id="loading-content">
+      <div id="loading-logo">CroShy<span>.</span></div>
+      <div id="loading-sub">Archive System v2.0</div>
+      <div id="loading-bar-wrap">
+        <div id="loading-bar"></div>
+      </div>
+      <div id="loading-tip">Sisteme bağlanılıyor...</div>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN APP ═══ -->
+  <header>
+    <a class="header-logo" href="#">CRO<span>SHY</span></a>
+    <div class="header-stats">
+      <div class="stat-item">
+        <div class="stat-val" id="stat-videos">—</div>
+        <div class="stat-lbl">Video</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="stat-shots">—</div>
+        <div class="stat-lbl">Fotoğraf</div>
+      </div>
+      <div class="stat-item" title="Son kontrol">
+        <div class="stat-val" id="stat-time" style="font-size:0.8rem">—</div>
+        <div class="stat-lbl">Son Sync</div>
+      </div>
+    </div>
+    <button class="fetch-btn" id="fetch-btn" onclick="triggerFetch()">↺ SYNC</button>
+  </header>
+
+  <main>
+    <div class="section-title">Video Filtresi</div>
+    <div id="filter-bar">
+      <span class="filter-label">VİDEO:</span>
+      <button class="video-filter-btn active" data-id="all" onclick="filterByVideo('all', this)">Tümü</button>
+    </div>
+
+    <div class="section-title">Screenshot Arşivi</div>
+    <div id="gallery"></div>
+
+    <div id="empty-state">
+      <div class="big">📭</div>
+      <p>
+        Henüz fotoğraf yok.<br><br>
+        Sunucu başlatıldığında otomatik olarak<br>
+        <code>@CroShy</code> kanalından veri çekilir.
+      </p>
+    </div>
+
+    <div id="load-more-wrap">
+      <button id="load-more-btn" onclick="loadMore()">DAHA FAZLA YÜKLEde</button>
+    </div>
+  </main>
+
+  <!-- ═══ LIGHTBOX ═══ -->
+  <div id="lightbox" onclick="closeLightbox(event)">
+    <span id="lightbox-close" onclick="closeLightbox()">×</span>
+    <div id="lightbox-nav">
+      <div class="lb-arrow" onclick="lightboxNav(-1)">‹</div>
+      <div class="lb-arrow" onclick="lightboxNav(1)">›</div>
+    </div>
+    <img id="lightbox-img" src="" alt="" />
+    <div id="lightbox-info">
+      <div class="title" id="lb-title"></div>
+      <div class="meta" id="lb-meta"></div>
+    </div>
+  </div>
+
+  <!-- ═══ FACTS TICKER ═══ -->
+  <div id="facts-bar">
+    <div id="facts-label">⚡ BİLİYOR MUYDUN?</div>
+    <div id="facts-ticker">
+      <div id="facts-inner"></div>
+    </div>
+  </div>
+
+  <script>
+    // ─── FACTS DATA ───────────────────────────────────────
+    const FACTS = [
+      { game: 'mc', tag: 'MINECRAFT', text: 'Bir creeper yaklaştığında çıkan ses aslında Notch\'un kazara bir domuz modelini ters çevirmesiyle ortaya çıktı ve bu yanlışlık tarihinin en ikonik seslerinden biri oldu.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Minecraft\'ta denizanası bir kova içinde tutulursa o kova asla başka hiçbir şeyi tutamaz. Bu tamamen saçma bir kuralın sonucu.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Enderman yağmurda hasar alır çünkü yaratıcı Pete yaratıcının su korkusunu baz almıştır. Su korkusu olan bir oyun karakteri yaratmak o dönem için çok tuhaf bir karar sayılırdı.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Minecraft dünyası yüzey alanı olarak Dünya\'nın 9 katı büyüklüğündedir. Bunu okuyunca hiçbir oyunda harita doldurmak istemeyeceksin.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Eğer bir tavuğu TNT üzerine yerleştirip patlatırsan tavuk zarar görmez çünkü tavuklar düşme hasarına karşı bağışıktır. Birisinin bunu test etmesi gerekiyordu.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Minecraft\'ta Herobrine diye bir şey yoktur ama neredeyse her update\'te "Herobrine kaldırıldı" yazısı patch notlarda yer almıştır. Bu bir iç şaka olarak 10 yıldır devam etmektedir.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Kalamar mürekkebi düşürdüğünde bu mürekkep hiçbir işe yaramaz. Bunun varlığı oyuna tamamen bir denge değil, saçmalık olsun diye eklenmiştir.' },
+      { game: 'mc', tag: 'MINECRAFT', text: 'Bir Ghast ağlaması kayıt edilmişti ve o sırada bir kedi mikrofona yaklaşmıştı. Yani şu an duyduğun o korkunç ağlama aslında bir kedinin sesidir.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Rocket League\'de top tam köşeye girerse araç hareket etmiyor olsa bile gol sayılır. Bu fizik motoru hatasının farkındalar ama düzeltmek yerine "özellik" diyorlar.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Profesyonel Rocket League oyuncularının çoğu hava dönüşlerini klavye yerine analog çubukla yapar çünkü dijital input yarım derece hata bile turnuva kaybettirebilir.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Rocket League orijinal adıyla "Supersonic Acrobatic Rocket-Powered Battle-Cars" ismini taşıyordu. Bu isimle hiç tanınmadı çünkü hiç kimse bunu yazmayı başaramadı.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Ücretsiz oyun olduğundan bu yana Rocket League oyuncu tabanı %40 artmıştır ama bu oyuncuların %60\'ı hiçbir zaman Bronze\'dan yükselememiştir.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Rocket League\'de bir maçta maksimum 682 gol atılabilir. Bunu hesaplayan adamın hayatına çok üzüldüm.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Bir araç duvardan zıpladığında öne doğru eğilirse bu "wall dash" adı verilen teknik sayesinde yüzde 20 daha hızlı gidebilirsiniz. Bu kasıtlı tasarlanmadı, kaza olarak keşfedildi.' },
+      { game: 'rl', tag: 'ROCKET LEAGUE', text: 'Rocket League Grand Champion unvanına sahip oyuncuların sadece %0.3\'ü bu ünvanı tutabilmektedir. Geri kalanlar bir sonraki sezonda anında Diamond\'a düşüyor.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Fortnite başta bir hayatta kalma oyunu olarak tasarlanmıştı ve battle royale modu sonradan eklendi. Epic o kadar şaşırdı ki ücretsiz yaptılar.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Fortnite\'ın Chapter 1 haritasındaki hafıza kapsülü keşfedildiğinde Epic Games kasıtlı olarak koyduğunu açıkladı. Haritanın 6 yıl daha hayatta kalacağını bile bilmiyorlardı.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Bir oyunda tam 99 kişi bir anda birbirini vurmuş ve herkes öldüğü için kazanan olmadan oyun sona ermiştir. Epic bu durumun matematiksel olarak imkansız olduğunu iddia etmişti.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Fortnite\'ın Travis Scott konseri 12 milyon kişi tarafından canlı izlendi. Bu, bir stadyumda olabilecek en büyük konserden 800 kat daha fazla izleyiciydi.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Fortnite oyuncuları dünya genelinde toplamda 10 milyar saatten fazla oyun oynamıştır. Bu, insanlığın tarihe sahip olduğu toplam sürenin neredeyse yarısına eşittir.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Fortnite\'ta bir zamanlar "kapatma saati" sistemi test edildi. Özellik saat 23:00\'de kullanıcıları otomatik çıkartacaktı. Topluluk o kadar kızdı ki Epic 4 saat içinde planı iptal etti.' },
+      { game: 'fn', tag: 'FORTNITE', text: 'Fortnite yapı sistemi o kadar derin ki bir süre için profesyonel oyuncular saniyede 15\'ten fazla yapı yerleştiriyordu. Bu insan-bilgisayar etkileşimi araştırmalarında makale konusu oldu.' },
+    ];
+
+    // ─── LOADING SCREEN ─────────────────────────────────
+    const loadingMsgs = [
+      'Arşiv veritabanına bağlanılıyor...',
+      'Screenshot koleksiyonu yükleniyor...',
+      'Video arşivi taranıyor...',
+      'Sistem hazırlanıyor...',
+    ];
+    let msgIdx = 0;
+    const tipEl = document.getElementById('loading-tip');
+    const barEl = document.getElementById('loading-bar');
+    let loadProgress = 0;
+    let loadInterval;
+
+    function advanceLoad() {
+      loadProgress = Math.min(loadProgress + Math.random() * 18 + 5, 92);
+      barEl.style.width = loadProgress + '%';
+      tipEl.textContent = loadMsgs[msgIdx % loadMsgs.length];
+      msgIdx++;
+    }
+    const loadMsgs = loadingMsgs;
+    loadInterval = setInterval(advanceLoad, 600);
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        barEl.style.width = '100%';
+        tipEl.textContent = 'Hazır! ✓';
+        setTimeout(() => {
+          clearInterval(loadInterval);
+          document.getElementById('loading-screen').classList.add('hidden');
+        }, 600);
+      }, 2200);
+    });
+
+    // ─── FACTS TICKER ────────────────────────────────────
+    function buildTicker() {
+      const inner = document.getElementById('facts-inner');
+      const shuffled = [...FACTS].sort(() => Math.random() - 0.5);
+      const repeated = [...shuffled, ...shuffled]; // loop
+      inner.innerHTML = '';
+      repeated.forEach((f, i) => {
+        const el = document.createElement('span');
+        el.className = 'fact-item';
+        el.innerHTML = `<span class="game-tag tag-${f.game}">${f.tag}</span>${f.text}` +
+          (i < repeated.length - 1 ? '<span class="fact-sep">///</span>' : '');
+        inner.appendChild(el);
+      });
+      animateTicker();
+    }
+
+    function animateTicker() {
+      const inner = document.getElementById('facts-inner');
+      let x = 0;
+      const speed = 0.5; // px per frame
+      function tick() {
+        x -= speed;
+        const totalWidth = inner.scrollWidth / 2;
+        if (Math.abs(x) >= totalWidth) x = 0;
+        inner.style.transform = `translateX(${x}px)`;
+        requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    buildTicker();
+
+    // ─── APP STATE ────────────────────────────────────────
+    let currentPage = 1;
+    const LIMIT = 40;
+    let totalScreenshots = 0;
+    let activeVideoFilter = 'all';
+    let allScreenshots = []; // currently loaded
+    let lightboxIndex = 0;
+
+    // ─── API ──────────────────────────────────────────────
+    async function loadStatus() {
+      try {
+        const r = await fetch('/api/status');
+        const d = await r.json();
+        document.getElementById('stat-videos').textContent = d.totalVideos;
+        document.getElementById('stat-shots').textContent = d.totalScreenshots.toLocaleString('tr');
+        if (d.lastChecked) {
+          const dt = new Date(d.lastChecked);
+          document.getElementById('stat-time').textContent =
+            dt.toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' });
+        }
+      } catch(e) {}
+    }
+
+    async function loadVideos() {
+      try {
+        const r = await fetch('/api/videos');
+        const videos = await r.json();
+        const bar = document.getElementById('filter-bar');
+        // remove old video buttons
+        bar.querySelectorAll('.video-filter-btn:not([data-id="all"])').forEach(b => b.remove());
+        videos.forEach(v => {
+          const btn = document.createElement('button');
+          btn.className = 'video-filter-btn';
+          btn.setAttribute('data-id', v.id);
+          btn.textContent = v.title ? v.title.substring(0, 35) + (v.title.length > 35 ? '…' : '') : v.id;
+          btn.onclick = () => filterByVideo(v.id, btn);
+          bar.appendChild(btn);
+        });
+      } catch(e) {}
+    }
+
+    async function loadScreenshots(reset = false) {
+      if (reset) {
+        currentPage = 1;
+        allScreenshots = [];
+        document.getElementById('gallery').innerHTML = '';
+      }
+
+      const params = new URLSearchParams({
+        page: currentPage,
+        limit: LIMIT,
+        ...(activeVideoFilter !== 'all' ? { videoId: activeVideoFilter } : {})
+      });
+
+      try {
+        const r = await fetch('/api/screenshots?' + params);
+        const d = await r.json();
+        totalScreenshots = d.total;
+
+        if (d.screenshots.length === 0 && currentPage === 1) {
+          document.getElementById('empty-state').style.display = 'block';
+          document.getElementById('load-more-wrap').style.display = 'none';
+          return;
+        }
+        document.getElementById('empty-state').style.display = 'none';
+
+        d.screenshots.forEach((s, i) => {
+          allScreenshots.push(s);
+          const card = createShotCard(s, allScreenshots.length - 1, i * 30);
+          document.getElementById('gallery').appendChild(card);
+        });
+
+        const hasMore = currentPage * LIMIT < totalScreenshots;
+        const btn = document.getElementById('load-more-btn');
+        btn.disabled = !hasMore;
+        btn.textContent = hasMore
+          ? `DAHA FAZLA YÜKLEde (${totalScreenshots - allScreenshots.length} kaldı)`
+          : 'Hepsi Yüklendi ✓';
+        document.getElementById('load-more-wrap').style.display = 'block';
+
+      } catch(e) {
+        console.error(e);
+      }
+    }
+
+    function createShotCard(shot, idx, delay) {
+      const card = document.createElement('div');
+      card.className = 'shot-card';
+      card.style.animationDelay = Math.min(delay, 400) + 'ms';
+      card.onclick = () => openLightbox(idx);
+      card.innerHTML = `
+        <img src="${shot.path}" alt="${shot.videoTitle}" loading="lazy"
+             onerror="this.src='data:image/svg+xml,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;300&quot; height=&quot;169&quot;><rect width=&quot;300&quot; height=&quot;169&quot; fill=&quot;%23111&quot;/><text x=&quot;50%&quot; y=&quot;50%&quot; fill=&quot;%23333&quot; text-anchor=&quot;middle&quot; dy=&quot;.3em&quot; font-family=&quot;monospace&quot;>no preview</text></svg>'" />
+        <div class="shot-meta">
+          <div class="shot-title">${shot.videoTitle || shot.videoId}</div>
+          <div class="shot-num">#${shot.id ? shot.id.split('_').pop() : '?'} · ${formatDate(shot.videoDate)}</div>
+        </div>
+      `;
+      return card;
+    }
+
+    function formatDate(d) {
+      if (!d || d === 'Unknown') return '—';
+      if (d.length === 8) {
+        return d.substring(0,4) + '/' + d.substring(4,6) + '/' + d.substring(6,8);
+      }
+      return d;
+    }
+
+    function filterByVideo(id, btn) {
+      activeVideoFilter = id;
+      document.querySelectorAll('.video-filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      loadScreenshots(true);
+    }
+
+    function loadMore() {
+      currentPage++;
+      loadScreenshots(false);
+    }
+
+    async function triggerFetch() {
+      const btn = document.getElementById('fetch-btn');
+      btn.classList.add('loading');
+      btn.textContent = '⟳ SYNC...';
+      try {
+        await fetch('/api/fetch', { method: 'POST' });
+        btn.textContent = '✓ BAŞLADI';
+        setTimeout(() => {
+          btn.classList.remove('loading');
+          btn.textContent = '↺ SYNC';
+          loadStatus();
+          loadVideos();
+          loadScreenshots(true);
+        }, 5000);
+      } catch(e) {
+        btn.textContent = 'HATA!';
+        setTimeout(() => {
+          btn.classList.remove('loading');
+          btn.textContent = '↺ SYNC';
+        }, 2000);
+      }
+    }
+
+    // ─── LIGHTBOX ─────────────────────────────────────────
+    function openLightbox(idx) {
+      lightboxIndex = idx;
+      updateLightbox();
+      document.getElementById('lightbox').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox(e) {
+      if (e && e.target !== document.getElementById('lightbox') && e.target !== document.getElementById('lightbox-close')) return;
+      document.getElementById('lightbox').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function lightboxNav(dir) {
+      lightboxIndex = (lightboxIndex + dir + allScreenshots.length) % allScreenshots.length;
+      updateLightbox();
+    }
+
+    function updateLightbox() {
+      const s = allScreenshots[lightboxIndex];
+      if (!s) return;
+      document.getElementById('lightbox-img').src = s.path;
+      document.getElementById('lb-title').textContent = s.videoTitle || s.videoId;
+      document.getElementById('lb-meta').textContent =
+        `Fotoğraf #${s.id ? s.id.split('_').pop() : '?'} · ${formatDate(s.videoDate)} · ${lightboxIndex + 1}/${allScreenshots.length}`;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('lightbox').classList.contains('open')) return;
+      if (e.key === 'ArrowLeft') lightboxNav(-1);
+      if (e.key === 'ArrowRight') lightboxNav(1);
+      if (e.key === 'Escape') {
+        document.getElementById('lightbox').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    });
+
+    // ─── INIT ─────────────────────────────────────────────
+    async function init() {
+      await loadStatus();
+      await loadVideos();
+      await loadScreenshots(true);
+      // Refresh status every 2 min
+      setInterval(() => { loadStatus(); loadVideos(); }, 120000);
+    }
+    init();
+  </script>
+</body>
+</html>
